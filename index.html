@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Act It Out!</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff8e7; color: #2b2340; min-height: 100vh; }
+  .screen { display: none; padding: 20px; max-width: 900px; margin: 0 auto; }
+  .screen.on { display: block; }
+  h1 { font-size: 2.4rem; margin: 8px 0 4px; color: #e5533d; }
+  h2 { margin: 22px 0 8px; font-size: 1.2rem; }
+  button { font: inherit; border: 0; border-radius: 14px; cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 12px 16px; background: #fff; border: 3px solid #e3d9c4; font-size: 1.05rem; }
+  .chip.sel { border-color: #2b8a3e; background: #e6f6e9; }
+  .big { display: block; width: 100%; padding: 18px; font-size: 1.4rem; font-weight: 700; background: #e5533d; color: #fff; margin-top: 22px; }
+  .small { padding: 8px 14px; background: #eee5d3; }
+  .players input { font: inherit; padding: 10px; border-radius: 10px; border: 2px solid #e3d9c4; margin: 4px 6px 4px 0; width: 160px; }
+  .muted { color: #7a6f8a; font-size: .95rem; }
+
+  /* play screen */
+  #play { max-width: none; height: 100vh; padding: 0; display: none; flex-direction: column; }
+  #play.on { display: flex; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; font-size: 1.3rem; font-weight: 700; }
+  #timer { font-size: 2rem; min-width: 80px; text-align: center; }
+  #timer.low { color: #e5533d; }
+  .card { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #pic { font-size: min(40vh, 60vw); line-height: 1; }
+  #word { font-size: min(10vh, 12vw); font-weight: 800; margin-top: 8px; }
+  #cardcat { color: #7a6f8a; font-size: 1.1rem; }
+  .actions { display: flex; gap: 12px; padding: 12px; }
+  .actions button { flex: 1; padding: 28px 10px; font-size: 2rem; font-weight: 800; color: #fff; }
+  #skipBtn { background: #f2a93b; }
+  #gotBtn { background: #2b8a3e; flex: 2; }
+  #undoBtn { flex: 0 0 auto; background: #ccc3b0; color: #2b2340; font-size: 1.1rem; padding: 0 16px; }
+
+  table { border-collapse: collapse; min-width: 320px; font-size: 1.15rem; }
+  td { padding: 8px 14px 8px 6px; border-bottom: 1px solid #eadfc8; }
+  td.n { text-align: center; font-weight: 800; font-size: 1.4rem; width: 60px; }
+  .adj { width: 44px; height: 44px; font-size: 1.4rem; font-weight: 800; background: #eee5d3; }
+  .log li { list-style: none; padding: 6px 0; display: flex; align-items: center; gap: 10px; font-size: 1.15rem; }
+  .log ul { padding: 0; }
+  .tog { padding: 6px 12px; min-width: 110px; color: #fff; }
+  .tog.got { background: #2b8a3e; }
+  .tog.skip { background: #f2a93b; }
+  .winner { font-size: 1.8rem; font-weight: 800; text-align: center; margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<section id="setup" class="screen on">
+  <h1>🎭 Act It Out!</h1>
+  <div class="muted">One person acts. Everyone else guesses. Tap ✅ when someone guesses it.</div>
+
+  <h2>Players or teams</h2>
+  <div class="players" id="players"></div>
+  <button class="small" id="addPlayer">+ Add player</button>
+  <button class="small" id="removePlayer">− Remove</button>
+
+  <h2>Categories</h2>
+  <div class="chips" id="cats"></div>
+
+  <h2>Seconds per turn</h2>
+  <div class="chips" id="times"></div>
+
+  <h2>Number of rounds <span class="muted">(each player acts once per round)</span></h2>
+  <div class="chips" id="rounds"></div>
+
+  <button class="big" id="startBtn">Start game</button>
+  <p class="muted">Already used: <span id="usedCount">0</span> cards. <button class="small" id="resetUsed">Reset used cards</button></p>
+</section>
+
+<!-- READY -->
+<section id="ready" class="screen" style="text-align:center">
+  <h2 id="roundLabel"></h2>
+  <h1 id="readyName"></h1>
+  <p class="muted">Your turn to act! Don't let the guessers see the screen.</p>
+  <button class="big" id="goBtn">I'm ready, GO!</button>
+  <h2>Scores</h2>
+  <table id="readyScores"></table>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen">
+  <div class="bar">
+    <span id="playName"></span>
+    <span id="timer">60</span>
+    <span>✅ <span id="turnScore">0</span></span>
+  </div>
+  <div class="card">
+    <div id="pic"></div>
+    <div id="word"></div>
+    <div id="cardcat"></div>
+  </div>
+  <div class="actions">
+    <button id="undoBtn" title="Undo last (Backspace)">↩︎ Undo</button>
+    <button id="skipBtn" title="Skip (Left arrow)">⏭ Skip</button>
+    <button id="gotBtn" title="Got it (Right arrow / Space)">✅ Got it!</button>
+  </div>
+</section>
+
+<!-- TURN SUMMARY -->
+<section id="summary" class="screen">
+  <h1>⏰ Time's up!</h1>
+  <h2 id="sumTitle"></h2>
+  <div class="muted">Mixed one up? Tap it to switch between Got it and Skipped.</div>
+  <div class="log"><ul id="sumList"></ul></div>
+  <h2>Scores <span class="muted">(use − / + to fix any mistakes)</span></h2>
+  <table id="sumScores"></table>
+  <button class="big" id="nextBtn">Next player</button>
+</section>
+
+<!-- FINAL -->
+<section id="final" class="screen">
+  <h1>🏆 Game over!</h1>
+  <div class="winner" id="winner"></div>
+  <table id="finalScores"></table>
+  <button class="big" id="againBtn">Play again</button>
+</section>
+
+<script>
+const CATS = {
+  "Animals": "🐶 Dog,🐱 Cat,🐸 Frog,🐘 Elephant,🐒 Monkey,🦁 Lion,🐍 Snake,🐰 Bunny,🐧 Penguin,🦀 Crab,🐔 Chicken,🐄 Cow,🐷 Pig,🐴 Horse,🦆 Duck,🐻 Bear,🦒 Giraffe,🐊 Crocodile,🦘 Kangaroo,🐢 Turtle,🦋 Butterfly,🐝 Bee,🐟 Fish,🦉 Owl,🐬 Dolphin,🦖 Dinosaur,🐑 Sheep,🐭 Mouse,🦈 Shark,🐙 Octopus",
+  "Actions": "🦷 Brushing teeth,😴 Sleeping,🏊 Swimming,🚲 Riding a bike,💃 Dancing,🧹 Sweeping,🍦 Licking ice cream,🧗 Climbing,🤸 Cartwheel,🛁 Taking a bath,🎣 Fishing,🎤 Singing,🤧 Sneezing,🥱 Yawning,🏃 Running,🦘 Jumping,👋 Waving,🧦 Putting on socks,📞 Talking on the phone,🧼 Washing hands,🪁 Flying a kite,⛸️ Ice skating,🎂 Blowing out candles,🥚 Cracking an egg,🙈 Hiding",
+  "Sports": "⚽ Soccer,🏀 Basketball,⚾ Baseball,🏈 Football,🎾 Tennis,🏓 Ping pong,🎳 Bowling,⛳ Golf,🏒 Hockey,🥊 Boxing,🏄 Surfing,⛷️ Skiing,🛹 Skateboarding,🤾 Volleyball,🏋️ Weightlifting,🥋 Karate,🏹 Archery,🤿 Snorkeling,🚣 Rowing,🧘 Yoga",
+  "Jobs": "👩‍🚒 Firefighter,👮 Police officer,👩‍⚕️ Doctor,👨‍🍳 Chef,👩‍🏫 Teacher,👨‍🚀 Astronaut,👩‍🌾 Farmer,💇 Hairdresser,🤡 Clown,🧙 Wizard,🎨 Painter,📸 Photographer,🦷 Dentist,✈️ Pilot,🔨 Builder,🎻 Musician,🕵️ Detective,🧑‍🔧 Mechanic,📬 Mail carrier,🏴‍☠️ Pirate",
+  "Food": "🍕 Pizza,🍝 Spaghetti,🌽 Corn on the cob,🍌 Banana,🍉 Watermelon,🍿 Popcorn,🌭 Hot dog,🍔 Burger,🥞 Pancakes,🍋 Lemon,🍭 Lollipop,🥕 Carrot,🍎 Apple,🥣 Cereal,🌮 Taco,🍩 Donut,🧁 Cupcake,🥨 Pretzel,🍜 Noodles,🍪 Cookie",
+  "Things": "☂️ Umbrella,⏰ Alarm clock,📚 Book,🎈 Balloon,🧸 Teddy bear,🪥 Toothbrush,📷 Camera,🔦 Flashlight,🎁 Present,🧲 Magnet,🪀 Yo-yo,🎸 Guitar,🥁 Drum,🎒 Backpack,🧽 Sponge,🪜 Ladder,🔑 Key,🖍️ Crayon,🕶️ Sunglasses,🛏️ Bed",
+  "Vehicles": "🚗 Car,🚌 Bus,🚂 Train,✈️ Airplane,🚁 Helicopter,🚀 Rocket,🚤 Speedboat,🚲 Bicycle,🛴 Scooter,🚜 Tractor,🚒 Fire truck,🚑 Ambulance,🏍️ Motorcycle,⛵ Sailboat,🛸 Flying saucer,🛶 Canoe,🛻 Pickup truck,🎢 Roller coaster",
+  "Pretend": "👻 Ghost,🧟 Zombie,🤖 Robot,🦸 Superhero,🧜 Mermaid,🐉 Dragon,🧚 Fairy,👑 King,👸 Princess,🦄 Unicorn,🧛 Vampire,🥷 Ninja,👽 Alien,🎅 Santa,🧞 Genie,🤠 Cowboy,🧝 Elf,⛄ Snowman"
+};
+const deck = {};
+for (const [c, s] of Object.entries(CATS))
+  deck[c] = [...new Set(s.split(","))].map(x => { const i = x.indexOf(" "); return { pic: x.slice(0, i), word: x.slice(i + 1), cat: c }; });
+
+const $ = id => document.getElementById(id);
+const settings = JSON.parse(localStorage.getItem("aio-settings") || "null") ||
+  { players: ["Player 1", "Player 2"], cats: ["Random"], secs: 60, rounds: 3 };
+let used = new Set(JSON.parse(localStorage.getItem("aio-used") || "[]"));
+let game, turn, timerId, endAt, current;
+
+// --- card picking: never repeat until the chosen categories run out, then reshuffle them ---
+function pool() {
+  const cats = settings.cats.includes("Random") ? Object.keys(deck) : settings.cats;
+  return cats.flatMap(c => deck[c]);
+}
+function key(card) { return card.cat + ":" + card.word; }
+function pick() {
+  const all = pool();
+  let fresh = all.filter(c => !used.has(key(c)));
+  if (!fresh.length) { all.forEach(c => used.delete(key(c))); fresh = all.filter(c => !turn.log.some(l => l.card === c)) ; if (!fresh.length) fresh = all; }
+  const card = fresh[Math.floor(Math.random() * fresh.length)];
+  used.add(key(card));
+  localStorage.setItem("aio-used", JSON.stringify([...used]));
+  $("usedCount").textContent = used.size;
+  return card;
+}
+
+// --- setup screen ---
+function chips(el, options, isSel, onTap) {
+  el.innerHTML = "";
+  for (const o of options) {
+    const b = document.createElement("button");
+    b.className = "chip" + (isSel(o) ? " sel" : "");
+    b.textContent = o.label ?? o;
+    b.onclick = () => { onTap(o); renderSetup(); };
+    el.appendChild(b);
+  }
+}
+function renderSetup() {
+  $("players").innerHTML = "";
+  settings.players.forEach((p, i) => {
+    const inp = document.createElement("input");
+    inp.value = p; inp.setAttribute("aria-label", "Player " + (i + 1) + " name");
+    inp.oninput = () => { settings.players[i] = inp.value; };
+    $("players").appendChild(inp);
+  });
+  const catOpts = ["Random", ...Object.keys(deck).map(c => c)];
+  chips($("cats"), catOpts.map(c => ({ v: c, label: c === "Random" ? "🎲 Random (all)" : deck[c][0].pic + " " + c })),
+    o => settings.cats.includes(o.v),
+    o => {
+      if (o.v === "Random") settings.cats = ["Random"];
+      else {
+        settings.cats = settings.cats.filter(c => c !== "Random");
+        settings.cats = settings.cats.includes(o.v) ? settings.cats.filter(c => c !== o.v) : [...settings.cats, o.v];
+        if (!settings.cats.length) settings.cats = ["Random"];
+      }
+    });
+  chips($("times"), [30, 45, 60, 90, 120].map(s => ({ v: s, label: s + "s" })), o => settings.secs === o.v, o => settings.secs = o.v);
+  chips($("rounds"), [1, 2, 3, 4, 5, 6, 8, 10].map(r => ({ v: r, label: String(r) })), o => settings.rounds === o.v, o => settings.rounds = o.v);
+  $("usedCount").textContent = used.size;
+}
+$("addPlayer").onclick = () => { if (settings.players.length < 8) settings.players.push("Player " + (settings.players.length + 1)); renderSetup(); };
+$("removePlayer").onclick = () => { if (settings.players.length > 1) settings.players.pop(); renderSetup(); };
+$("resetUsed").onclick = () => { used.clear(); localStorage.removeItem("aio-used"); renderSetup(); };
+
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+
+// --- game flow ---
+$("startBtn").onclick = () => {
+  settings.players = settings.players.map((p, i) => p.trim() || "Player " + (i + 1));
+  localStorage.setItem("aio-settings", JSON.stringify(settings));
+  game = { round: 1, who: 0, scores: settings.players.map(() => 0) };
+  showReady();
+};
+function showReady() {
+  $("roundLabel").textContent = `Round ${game.round} of ${settings.rounds}`;
+  $("readyName").textContent = settings.players[game.who];
+  scoreTable($("readyScores"), false);
+  show("ready");
+}
+$("goBtn").onclick = () => {
+  turn = { log: [] };
+  $("playName").textContent = settings.players[game.who];
+  $("turnScore").textContent = 0;
+  next();
+  endAt = Date.now() + settings.secs * 1000;
+  tick(); timerId = setInterval(tick, 200);
+  show("play");
+};
+function next() {
+  current = pick();
+  $("pic").textContent = current.pic;
+  $("word").textContent = current.word;
+  $("cardcat").textContent = current.cat;
+}
+function mark(got) {
+  if (!$("play").classList.contains("on")) return;
+  turn.log.push({ card: current, got });
+  if (got) game.scores[game.who]++;
+  $("turnScore").textContent = turn.log.filter(l => l.got).length;
+  navigator.vibrate?.(40);
+  next();
+}
+function undo() {
+  const last = turn.log.pop();
+  if (!last) return;
+  if (last.got) game.scores[game.who]--;
+  current = last.card;
+  $("pic").textContent = current.pic; $("word").textContent = current.word; $("cardcat").textContent = current.cat;
+  $("turnScore").textContent = turn.log.filter(l => l.got).length;
+}
+$("gotBtn").onclick = () => mark(true);
+$("skipBtn").onclick = () => mark(false);
+$("undoBtn").onclick = undo;
+document.addEventListener("keydown", e => {
+  if (!$("play").classList.contains("on")) return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); mark(true); }
+  else if (e.key === "ArrowLeft") mark(false);
+  else if (e.key === "Backspace") undo();
+});
+
+function tick() {
+  const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  $("timer").textContent = left;
+  $("timer").classList.toggle("low", left <= 5);
+  if (left === 0) { clearInterval(timerId); beep(); navigator.vibrate?.([200, 100, 200]); showSummary(); }
+}
+function beep() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator();
+    o.connect(a.destination); o.frequency.value = 660; o.start(); o.stop(a.currentTime + 0.6);
+  } catch (e) {}
+}
+
+function showSummary() {
+  $("sumTitle").textContent = `${settings.players[game.who]} got ${turn.log.filter(l => l.got).length}`;
+  const ul = $("sumList"); ul.innerHTML = "";
+  turn.log.forEach(l => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    const paint = () => { b.className = "tog " + (l.got ? "got" : "skip"); b.textContent = l.got ? "✅ Got it" : "⏭ Skipped"; };
+    b.onclick = () => { l.got = !l.got; game.scores[game.who] += l.got ? 1 : -1; paint(); scoreTable($("sumScores"), true);
+      $("sumTitle").textContent = `${settings.players[game.who]} got ${turn.log.filter(x => x.got).length}`; };
+    paint();
+    li.append(b, `${l.card.pic} ${l.card.word}`);
+    ul.appendChild(li);
+  });
+  if (!turn.log.length) ul.innerHTML = "<li class='muted'>No cards this turn.</li>";
+  scoreTable($("sumScores"), true);
+  const last = game.round === settings.rounds && game.who === settings.players.length - 1;
+  $("nextBtn").textContent = last ? "See final scores" : "Next player";
+  show("summary");
+}
+$("nextBtn").onclick = () => {
+  game.who++;
+  if (game.who >= settings.players.length) { game.who = 0; game.round++; }
+  if (game.round > settings.rounds) return showFinal();
+  showReady();
+};
+
+function scoreTable(el, editable) {
+  el.innerHTML = "";
+  settings.players.forEach((p, i) => {
+    const tr = el.insertRow();
+    tr.insertCell().textContent = p;
+    if (editable) tr.insertCell().appendChild(adjBtn("−", i, -1, el));
+    const n = tr.insertCell(); n.className = "n"; n.textContent = game.scores[i];
+    if (editable) tr.insertCell().appendChild(adjBtn("+", i, 1, el));
+  });
+}
+function adjBtn(t, i, d, el) {
+  const b = document.createElement("button");
+  b.className = "adj"; b.textContent = t; b.setAttribute("aria-label", (d > 0 ? "Add" : "Take away") + " a point for " + settings.players[i]);
+  b.onclick = () => { game.scores[i] = Math.max(0, game.scores[i] + d); scoreTable(el, true); };
+  return b;
+}
+
+function showFinal() {
+  const top = Math.max(...game.scores);
+  const winners = settings.players.filter((_, i) => game.scores[i] === top);
+  $("winner").textContent = winners.length > 1 ? `🤝 Tie: ${winners.join(" & ")}!` : `🎉 ${winners[0]} wins!`;
+  scoreTable($("finalScores"), true);
+  show("final");
+}
+$("againBtn").onclick = () => { renderSetup(); show("setup"); };
+
+renderSetup();
+
+// self-check: picking never repeats until the pool is used up
+(() => {
+  const saved = new Set(used), savedCats = settings.cats;
+  used = new Set(); settings.cats = ["Food"]; turn = { log: [] };
+  const n = deck.Food.length, seen = new Set();
+  for (let i = 0; i < n; i++) seen.add(key(pick()));
+  console.assert(seen.size === n, "pick repeated a card before the pool ran out");
+  used = saved; settings.cats = savedCats; turn = undefined;
+  localStorage.setItem("aio-used", JSON.stringify([...used])); $("usedCount").textContent = used.size;
+})();
+</script>
+</body>
+</html>
