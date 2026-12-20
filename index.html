@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Act It Out!</title>
 <style>
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff8e7; color: #2b2340; min-height: 100vh; }
   .screen { display: none; padding: 20px; max-width: 900px; margin: 0 auto; }
   .screen.on { display: block; }
@@ -124,7 +125,7 @@
 <script>
 const CATS = {
   "Animals": "🐶 Dog,🐱 Cat,🐸 Frog,🐘 Elephant,🐒 Monkey,🦁 Lion,🐍 Snake,🐰 Bunny,🐧 Penguin,🦀 Crab,🐔 Chicken,🐄 Cow,🐷 Pig,🐴 Horse,🦆 Duck,🐻 Bear,🦒 Giraffe,🐊 Crocodile,🦘 Kangaroo,🐢 Turtle,🦋 Butterfly,🐝 Bee,🐟 Fish,🦉 Owl,🐬 Dolphin,🦖 Dinosaur,🐑 Sheep,🐭 Mouse,🦈 Shark,🐙 Octopus",
-  "Actions": "🦷 Brushing teeth,😴 Sleeping,🏊 Swimming,🚲 Riding a bike,💃 Dancing,🧹 Sweeping,🍦 Licking ice cream,🧗 Climbing,🤸 Cartwheel,🛁 Taking a bath,🎣 Fishing,🎤 Singing,🤧 Sneezing,🥱 Yawning,🏃 Running,🦘 Jumping,👋 Waving,🧦 Putting on socks,📞 Talking on the phone,🧼 Washing hands,🪁 Flying a kite,⛸️ Ice skating,🎂 Blowing out candles,🥚 Cracking an egg,🙈 Hiding",
+  "Actions": "💃 Dancing,🦷 Brushing teeth,😴 Sleeping,🏊 Swimming,🚲 Riding a bike,🧹 Sweeping,🍦 Licking ice cream,🧗 Climbing,🤸 Cartwheel,🛁 Taking a bath,🎣 Fishing,🎤 Singing,🤧 Sneezing,🥱 Yawning,🏃 Running,🦘 Jumping,👋 Waving,🧦 Putting on socks,📞 Talking on the phone,🧼 Washing hands,🪁 Flying a kite,⛸️ Ice skating,🎂 Blowing out candles,🥚 Cracking an egg,🙈 Hiding",
   "Sports": "⚽ Soccer,🏀 Basketball,⚾ Baseball,🏈 Football,🎾 Tennis,🏓 Ping pong,🎳 Bowling,⛳ Golf,🏒 Hockey,🥊 Boxing,🏄 Surfing,⛷️ Skiing,🛹 Skateboarding,🤾 Volleyball,🏋️ Weightlifting,🥋 Karate,🏹 Archery,🤿 Snorkeling,🚣 Rowing,🧘 Yoga",
   "Jobs": "👩‍🚒 Firefighter,👮 Police officer,👩‍⚕️ Doctor,👨‍🍳 Chef,👩‍🏫 Teacher,👨‍🚀 Astronaut,👩‍🌾 Farmer,💇 Hairdresser,🤡 Clown,🧙 Wizard,🎨 Painter,📸 Photographer,🦷 Dentist,✈️ Pilot,🔨 Builder,🎻 Musician,🕵️ Detective,🧑‍🔧 Mechanic,📬 Mail carrier,🏴‍☠️ Pirate",
   "Food": "🍕 Pizza,🍝 Spaghetti,🌽 Corn on the cob,🍌 Banana,🍉 Watermelon,🍿 Popcorn,🌭 Hot dog,🍔 Burger,🥞 Pancakes,🍋 Lemon,🍭 Lollipop,🥕 Carrot,🍎 Apple,🥣 Cereal,🌮 Taco,🍩 Donut,🧁 Cupcake,🥨 Pretzel,🍜 Noodles,🍪 Cookie",
